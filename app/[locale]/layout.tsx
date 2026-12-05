@@ -1,9 +1,24 @@
 import type { Metadata, Viewport } from "next";
+import { Onest, JetBrains_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale, getTranslations } from "next-intl/server";
 import { LOCALES, isLocale } from "@/lib/constants/locales";
 import "../globals.css";
+
+const onest = Onest({
+  subsets: ["latin", "cyrillic"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin", "cyrillic"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -57,8 +72,11 @@ export default async function RootLocaleLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale} className="h-full">
-      <body className="min-h-full flex flex-col bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground">
+    <html
+      lang={locale}
+      className={`h-full ${onest.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="min-h-full flex flex-col bg-background text-foreground font-sans antialiased selection:bg-primary selection:text-primary-foreground">
         <NextIntlClientProvider messages={messages}>
           {children}
         </NextIntlClientProvider>

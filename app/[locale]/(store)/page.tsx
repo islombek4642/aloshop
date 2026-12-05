@@ -167,7 +167,7 @@ export default async function HomePage({ params }: HomePageProps) {
               <span>{tHome("badgeOfficial")}</span>
             </Badge>
 
-            <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl text-foreground">
+            <h1 className="text-3xl font-semibold tracking-[-0.025em] sm:text-5xl lg:text-[3.25rem] leading-[1.12] text-foreground text-balance">
               {tHome("heroTitle")}
             </h1>
 
