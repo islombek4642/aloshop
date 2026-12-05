@@ -70,54 +70,24 @@ export function OrderStatusSelector({
     }
   };
 
-  const getStatusConfig = (val: OrderStatus) => {
+  const getStatusColor = (val: OrderStatus) => {
     switch (val) {
       case OrderStatus.PENDING:
-        return {
-          label: t("statusPending"),
-          icon: Clock,
-          color:
-            "border-amber-200 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800",
-        };
+        return "border-amber-200 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800";
       case OrderStatus.CONFIRMED:
-        return {
-          label: t("statusConfirmed"),
-          icon: CheckCircle2,
-          color:
-            "border-blue-200 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800",
-        };
+        return "border-blue-200 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800";
       case OrderStatus.SHIPPED:
-        return {
-          label: t("statusShipped"),
-          icon: Truck,
-          color:
-            "border-indigo-200 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800",
-        };
+        return "border-indigo-200 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800";
       case OrderStatus.DELIVERED:
-        return {
-          label: t("statusDelivered"),
-          icon: CheckCheck,
-          color:
-            "border-emerald-200 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800",
-        };
+        return "border-emerald-200 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800";
       case OrderStatus.CANCELLED:
-        return {
-          label: t("statusCancelled"),
-          icon: XCircle,
-          color:
-            "border-red-200 bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800",
-        };
+        return "border-red-200 bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800";
       default:
-        return {
-          label: val,
-          icon: Clock,
-          color: "border-border bg-muted text-muted-foreground",
-        };
+        return "border-border bg-muted text-muted-foreground";
     }
   };
 
-  const currentConfig = getStatusConfig(status);
-  const Icon = currentConfig.icon;
+  const currentColor = getStatusColor(status);
 
   return (
     <div className="flex items-center gap-1.5">
@@ -128,8 +98,8 @@ export function OrderStatusSelector({
       >
         <SelectTrigger
           className={cn(
-            "h-8 px-2.5 text-xs font-medium border rounded-md transition-colors w-[140px]",
-            currentConfig.color
+            "h-8 px-2.5 text-xs font-medium border rounded-md transition-colors min-w-[155px] w-auto",
+            currentColor
           )}
         >
           {isUpdating ? (
@@ -138,10 +108,7 @@ export function OrderStatusSelector({
               <span className="truncate">...</span>
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 truncate">
-              <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <SelectValue />
-            </div>
+            <SelectValue />
           )}
         </SelectTrigger>
         <SelectContent align="end" className="text-xs">
