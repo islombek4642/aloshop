@@ -201,6 +201,10 @@
     "orderNumber": "Order Number: #{orderNumber}",
     "backToCatalog": "Back to Catalog",
     "orderSummary": "Order Summary",
+    "itemUnavailableBadge": "Unavailable",
+    "removeUnavailable": "Remove unavailable items",
+    "removeItem": "Remove",
+    "unavailableItemsNotice": "The following items are no longer available: {items}",
     "validation": {
       "fullNameRequired": "Please enter your full name",
       "phoneInvalid": "Invalid phone number (+998XXXXXXXXX)",
@@ -209,6 +213,7 @@
       "addressRequired": "Please enter a delivery address",
       "spamDetected": "Suspicious request detected",
       "itemsRequired": "At least one item is required",
+      "itemsUnavailable": "Some items in your cart are no longer available. Please remove them to place your order",
       "rateLimitExceeded": "Too many requests. Please try again after 1 minute",
       "insufficientBranchStock": "Insufficient stock available in the selected branch",
       "outOfStockDelivery": "Unfortunately, no branch has all requested items in stock for delivery"

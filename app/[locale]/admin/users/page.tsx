@@ -8,6 +8,8 @@ import {
   type SerializedAdminUser,
 } from "@/components/admin/users-list-view";
 
+export const dynamic = "force-dynamic";
+
 interface AdminUsersPageProps {
   params: Promise<{ locale: string }>;
 }

@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { getAdminSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
+
+export const dynamic = "force-dynamic";
 import { formatCurrency } from "@/lib/utils/format-currency";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";

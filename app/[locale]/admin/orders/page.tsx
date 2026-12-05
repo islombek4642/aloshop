@@ -8,6 +8,8 @@ import {
   type SerializedOrder,
 } from "@/components/admin/orders-list-view";
 
+export const dynamic = "force-dynamic";
+
 interface AdminOrdersPageProps {
   params: Promise<{ locale: string }>;
 }

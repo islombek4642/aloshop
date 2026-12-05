@@ -8,6 +8,8 @@ import {
   type BranchListItem,
 } from "@/components/admin/branches-list-view";
 
+export const dynamic = "force-dynamic";
+
 interface AdminBranchesPageProps {
   params: Promise<{ locale: string }>;
 }

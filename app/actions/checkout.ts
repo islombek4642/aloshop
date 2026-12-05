@@ -41,7 +41,43 @@ export type CreateOrderResult =
   | {
       success: false;
       error: string;
+      unavailableVariantIds?: string[];
     };
+
+/**
+ * Validates that cart variant IDs still exist in the database and belong to active, non-draft products.
+ */
+export async function validateCartItemsAction(
+  variantIds: string[]
+): Promise<{ unavailableVariantIds: string[] }> {
+  const uniqueIds = Array.from(
+    new Set(variantIds.map((id) => id.trim()).filter(Boolean))
+  );
+
+  if (uniqueIds.length === 0) {
+    return { unavailableVariantIds: [] };
+  }
+
+  try {
+    const existingVariants = await prisma.productVariant.findMany({
+      where: {
+        id: { in: uniqueIds },
+        product: {
+          isArchived: false,
+          isDraft: false,
+        },
+      },
+      select: { id: true },
+    });
+
+    const foundIds = new Set(existingVariants.map((v) => v.id));
+    const unavailableVariantIds = uniqueIds.filter((id) => !foundIds.has(id));
+    return { unavailableVariantIds };
+  } catch (err) {
+    console.error("validateCartItemsAction error:", err);
+    return { unavailableVariantIds: [] };
+  }
+}
 
 /**
  * Generates a collision-resistant, date-prefixed human-readable order number.
@@ -99,12 +135,27 @@ export async function createOrderAction(
 
     const data = parsed.data;
 
-    // 4. Validate variants and fetch official prices from DB
-    const variantIds = data.items.map((i) => i.variantId);
+    // 4. Normalize/deduplicate items by variantId and validate against DB
+    const aggregatedItemsMap = new Map<string, number>();
+    for (const item of data.items) {
+      aggregatedItemsMap.set(
+        item.variantId,
+        (aggregatedItemsMap.get(item.variantId) ?? 0) + item.quantity
+      );
+    }
+    const normalizedItems = Array.from(aggregatedItemsMap.entries()).map(
+      ([variantId, quantity]) => ({ variantId, quantity })
+    );
+    const uniqueVariantIds = normalizedItems.map((i) => i.variantId);
+
     const variants = await prisma.productVariant.findMany({
       where: {
         id: {
-          in: variantIds,
+          in: uniqueVariantIds,
+        },
+        product: {
+          isArchived: false,
+          isDraft: false,
         },
       },
       include: {
@@ -112,10 +163,15 @@ export async function createOrderAction(
       },
     });
 
-    if (variants.length !== variantIds.length) {
+    if (variants.length !== uniqueVariantIds.length) {
+      const foundIds = new Set(variants.map((v) => v.id));
+      const unavailableVariantIds = uniqueVariantIds.filter(
+        (id) => !foundIds.has(id)
+      );
       return {
         success: false,
-        error: "Some items in your cart are no longer available",
+        error: "itemsUnavailable",
+        unavailableVariantIds,
       };
     }
 
@@ -123,12 +179,13 @@ export async function createOrderAction(
 
     // Calculate total price based on DB records
     let calculatedTotal = 0;
-    for (const item of data.items) {
+    for (const item of normalizedItems) {
       const v = variantMap.get(item.variantId);
       if (!v) {
         return {
           success: false,
-          error: "Variant not found",
+          error: "itemsUnavailable",
+          unavailableVariantIds: [item.variantId],
         };
       }
       calculatedTotal += Number(v.price) * item.quantity;
@@ -152,7 +209,7 @@ export async function createOrderAction(
         }
 
         // Verify stock for each item in the chosen pickup branch
-        for (const item of data.items) {
+        for (const item of normalizedItems) {
           const currentInv = await tx.branchInventory.findUnique({
             where: {
               branchId_variantId: {
@@ -182,7 +239,7 @@ export async function createOrderAction(
           include: {
             inventory: {
               where: {
-                variantId: { in: variantIds },
+                variantId: { in: uniqueVariantIds },
               },
             },
           },
@@ -193,7 +250,7 @@ export async function createOrderAction(
           const invMap = new Map(
             branch.inventory.map((inv) => [inv.variantId, inv.quantity])
           );
-          const hasAllStock = data.items.every((item) => {
+          const hasAllStock = normalizedItems.every((item) => {
             const available = invMap.get(item.variantId) ?? 0;
             return available >= item.quantity;
           });
@@ -209,7 +266,7 @@ export async function createOrderAction(
         }
 
         // Atomically decrement stock from the assigned fulfillment branch with concurrency guard
-        for (const item of data.items) {
+        for (const item of normalizedItems) {
           const currentInv = await tx.branchInventory.findUnique({
             where: {
               branchId_variantId: {
@@ -244,7 +301,7 @@ export async function createOrderAction(
           totalAmount: calculatedTotal,
           paymentType: data.paymentType,
           items: {
-            create: data.items.map((item) => {
+            create: normalizedItems.map((item) => {
               const v = variantMap.get(item.variantId)!;
               return {
                 variantId: item.variantId,
@@ -312,7 +369,7 @@ export async function createOrderAction(
     console.error("Order creation failed:", error);
     return {
       success: false,
-      error: "Failed to place order. Please try again.",
+      error: "errorGeneric",
     };
   }
 }

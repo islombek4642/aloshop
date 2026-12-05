@@ -13,10 +13,14 @@ import {
   Loader2,
   ArrowRight,
   Smartphone,
+  Trash2,
 } from "lucide-react";
 import { Link, useRouter } from "@/i18n/routing";
 import { useCart, type CartItem } from "@/lib/store/use-cart";
-import { createOrderAction } from "@/app/actions/checkout";
+import {
+  createOrderAction,
+  validateCartItemsAction,
+} from "@/app/actions/checkout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -53,6 +57,7 @@ export function CheckoutForm({ branches, directItem }: CheckoutFormProps) {
   const router = useRouter();
 
   const cartItems = useCart((state) => state.items);
+  const removeItem = useCart((state) => state.removeItem);
   const clearCart = useCart((state) => state.clearCart);
   const getTotalPrice = useCart((state) => state.getTotalPrice);
 
@@ -86,12 +91,75 @@ export function CheckoutForm({ branches, directItem }: CheckoutFormProps) {
   // UI status
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [unavailableVariantIds, setUnavailableVariantIds] = React.useState<
+    string[]
+  >([]);
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>(
     {}
   );
   const [successOrderNumber, setSuccessOrderNumber] = React.useState<
     string | null
   >(null);
+
+  const itemVariantIdsKey = React.useMemo(
+    () =>
+      Array.from(new Set(items.map((i) => i.variantId)))
+        .sort()
+        .join(","),
+    [items]
+  );
+
+  // Validate cart items against DB on mount and whenever variant IDs change
+  React.useEffect(() => {
+    if (!mounted) return;
+    const ids = itemVariantIdsKey ? itemVariantIdsKey.split(",") : [];
+    if (ids.length === 0) {
+      setUnavailableVariantIds([]);
+      return;
+    }
+
+    let cancelled = false;
+    validateCartItemsAction(ids).then((res) => {
+      if (!cancelled) {
+        setUnavailableVariantIds(res.unavailableVariantIds);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mounted, itemVariantIdsKey]);
+
+  const unavailableSet = React.useMemo(
+    () => new Set(unavailableVariantIds),
+    [unavailableVariantIds]
+  );
+
+  const unavailableItems = React.useMemo(
+    () => items.filter((i) => unavailableSet.has(i.variantId)),
+    [items, unavailableSet]
+  );
+
+  const handleRemoveSingleItem = (variantId: string) => {
+    if (directItem) return;
+    removeItem(variantId);
+    setUnavailableVariantIds((prev) => {
+      const next = prev.filter((id) => id !== variantId);
+      if (next.length === 0) {
+        setErrorMessage(null);
+      }
+      return next;
+    });
+  };
+
+  const handleRemoveAllUnavailable = () => {
+    if (directItem) return;
+    for (const id of unavailableVariantIds) {
+      removeItem(id);
+    }
+    setUnavailableVariantIds([]);
+    setErrorMessage(null);
+  };
 
   // Sync default payment type when fulfillment changes
   React.useEffect(() => {
@@ -194,6 +262,13 @@ export function CheckoutForm({ branches, directItem }: CheckoutFormProps) {
           msg = tCheckout("validation.insufficientBranchStock");
         } else if (response.error === "outOfStockDelivery") {
           msg = tCheckout("validation.outOfStockDelivery");
+        } else if (response.error === "itemsUnavailable") {
+          msg = tCheckout("validation.itemsUnavailable");
+          if (response.unavailableVariantIds?.length) {
+            setUnavailableVariantIds(response.unavailableVariantIds);
+          }
+        } else if (response.error === "errorGeneric") {
+          msg = tCheckout("errorGeneric");
         } else if (response.error) {
           msg = response.error;
         }
@@ -266,17 +341,45 @@ export function CheckoutForm({ branches, directItem }: CheckoutFormProps) {
           />
         </div>
 
-        {/* Global Error Banner */}
-        {errorMessage && (
+        {/* Global / Unavailable Items Error Banner */}
+        {(errorMessage || unavailableItems.length > 0) && (
           <div
             role="alert"
-            className="flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-destructive"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-destructive"
           >
-            <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="text-xs sm:text-sm font-medium leading-relaxed">
-              <span className="font-bold block">{tCheckout("errorTitle")}</span>
-              {errorMessage}
+            <div className="flex items-start gap-3">
+              <AlertCircle
+                className="h-5 w-5 shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <div className="text-xs sm:text-sm font-medium leading-relaxed">
+                <span className="font-bold block">
+                  {tCheckout("errorTitle")}
+                </span>
+                {unavailableItems.length > 0
+                  ? tCheckout("unavailableItemsNotice", {
+                      items: unavailableItems
+                        .map(
+                          (i) =>
+                            `${i.brand} ${i.modelName} (${i.storage}, ${i.colorName})`
+                        )
+                        .join(", "),
+                    })
+                  : errorMessage}
+              </div>
             </div>
+            {unavailableItems.length > 0 && !directItem && (
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                onClick={handleRemoveAllUnavailable}
+                className="h-11 sm:h-9 shrink-0 gap-1.5 font-semibold"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                <span>{tCheckout("removeUnavailable")}</span>
+              </Button>
+            )}
           </div>
         )}
 
@@ -645,43 +748,83 @@ export function CheckoutForm({ branches, directItem }: CheckoutFormProps) {
 
               {/* Items List */}
               <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
-                {items.map((item) => (
-                  <div
-                    key={item.variantId}
-                    className="flex items-center justify-between gap-3 text-xs"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="relative h-12 w-12 shrink-0 rounded-lg bg-muted/40 border border-border/40 overflow-hidden flex items-center justify-center">
-                        {item.image ? (
-                          <Image
-                            src={item.image}
-                            alt={`${item.brand} ${item.modelName}`}
-                            fill
-                            sizes="48px"
-                            className="object-contain p-1"
-                          />
-                        ) : (
-                          <Smartphone
-                            className="h-5 w-5 text-muted-foreground/40"
-                            aria-hidden="true"
-                          />
+                {items.map((item) => {
+                  const isUnavailable = unavailableSet.has(item.variantId);
+                  return (
+                    <div
+                      key={item.variantId}
+                      className={cn(
+                        "flex items-center justify-between gap-3 text-xs rounded-lg transition-colors",
+                        isUnavailable &&
+                          "border border-destructive/40 bg-destructive/5 p-2"
+                      )}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="relative h-12 w-12 shrink-0 rounded-lg bg-muted/40 border border-border/40 overflow-hidden flex items-center justify-center">
+                          {item.image ? (
+                            <Image
+                              src={item.image}
+                              alt={`${item.brand} ${item.modelName}`}
+                              fill
+                              sizes="48px"
+                              className={cn(
+                                "object-contain p-1",
+                                isUnavailable && "opacity-50 grayscale"
+                              )}
+                            />
+                          ) : (
+                            <Smartphone
+                              className="h-5 w-5 text-muted-foreground/40"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <p
+                              className={cn(
+                                "font-bold text-foreground truncate",
+                                isUnavailable && "line-through text-destructive"
+                              )}
+                            >
+                              {item.brand} {item.modelName}
+                            </p>
+                            {isUnavailable && (
+                              <Badge
+                                variant="destructive"
+                                className="text-[10px] px-1.5 py-0 shrink-0"
+                              >
+                                {tCheckout("itemUnavailableBadge")}
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-muted-foreground">
+                            {item.storage} • {item.colorName} • {item.quantity}{" "}
+                            {tCommon("labels.pcs")}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className="text-right font-bold text-foreground tabular-nums">
+                          {formatCurrency(item.price * item.quantity)}
+                        </div>
+                        {isUnavailable && !directItem && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleRemoveSingleItem(item.variantId)}
+                            aria-label={tCheckout("removeItem")}
+                            className="h-9 w-9 text-destructive hover:text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </Button>
                         )}
                       </div>
-                      <div className="min-w-0">
-                        <p className="font-bold text-foreground truncate">
-                          {item.brand} {item.modelName}
-                        </p>
-                        <p className="text-[11px] text-muted-foreground">
-                          {item.storage} • {item.colorName} • {item.quantity} {tCommon("labels.pcs")}
-                        </p>
-                      </div>
                     </div>
-
-                    <div className="text-right font-bold text-foreground tabular-nums shrink-0">
-                      {formatCurrency(item.price * item.quantity)}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Financial Breakdown */}
@@ -717,7 +860,11 @@ export function CheckoutForm({ branches, directItem }: CheckoutFormProps) {
               <Button
                 type="submit"
                 size="lg"
-                disabled={isSubmitting || items.length === 0}
+                disabled={
+                  isSubmitting ||
+                  items.length === 0 ||
+                  unavailableItems.length > 0
+                }
                 className="w-full h-12 text-sm font-bold gap-2 shadow-sm"
               >
                 {isSubmitting ? (

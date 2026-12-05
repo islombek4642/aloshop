@@ -201,6 +201,10 @@
     "orderNumber": "Номер заказа: #{orderNumber}",
     "backToCatalog": "Вернуться в каталог",
     "orderSummary": "Состав заказа",
+    "itemUnavailableBadge": "Нет в наличии",
+    "removeUnavailable": "Удалить недоступные",
+    "removeItem": "Удалить",
+    "unavailableItemsNotice": "Следующие товары больше недоступны: {items}",
     "validation": {
       "fullNameRequired": "Укажите ваше имя",
       "phoneInvalid": "Неверный номер телефона (+998XXXXXXXXX)",
@@ -209,6 +213,7 @@
       "addressRequired": "Укажите адрес доставки",
       "spamDetected": "Обнаружен подозрительный запрос",
       "itemsRequired": "Необходимо выбрать хотя бы один товар",
+      "itemsUnavailable": "Некоторые товары в вашей корзине больше недоступны. Удалите их для оформления заказа",
       "rateLimitExceeded": "Слишком много запросов. Пожалуйста, повторите попытку через минуту",
       "insufficientBranchStock": "В выбранном филиале недостаточно товара в наличии",
       "outOfStockDelivery": "К сожалению, не найден филиал с полным наличием товаров для доставки"

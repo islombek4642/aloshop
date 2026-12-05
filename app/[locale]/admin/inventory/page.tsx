@@ -10,6 +10,8 @@ import {
 } from "@/components/admin/branch-inventory-view";
 import type { VariantOption } from "@/components/admin/stock-transfer-modal";
 
+export const dynamic = "force-dynamic";
+
 interface AdminInventoryPageProps {
   params: Promise<{ locale: string }>;
 }

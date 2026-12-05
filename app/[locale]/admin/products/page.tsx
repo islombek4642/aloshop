@@ -8,6 +8,8 @@ import {
   type SerializedProduct,
 } from "@/components/admin/products-list-view";
 
+export const dynamic = "force-dynamic";
+
 interface AdminProductsPageProps {
   params: Promise<{ locale: string }>;
 }

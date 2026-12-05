@@ -4,6 +4,8 @@ import { getAdminSession, isSuperAdmin } from "@/lib/auth/admin";
 import { prisma } from "@/lib/db/prisma";
 import { UnifiedProductEditor } from "@/components/admin/product-editor/unified-product-editor";
 
+export const dynamic = "force-dynamic";
+
 interface NewProductPageProps {
   params: Promise<{ locale: string }>;
 }

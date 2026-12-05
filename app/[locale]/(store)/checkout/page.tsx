@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db/prisma";
 import { Link } from "@/i18n/routing";
 import { CheckoutForm } from "@/components/store/checkout-form";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({
   params,
 }: {

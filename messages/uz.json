@@ -201,6 +201,10 @@
     "orderNumber": "Buyurtma raqami: #{orderNumber}",
     "backToCatalog": "Katalogga qaytish",
     "orderSummary": "Buyurtma tarkibi",
+    "itemUnavailableBadge": "Mavjud emas",
+    "removeUnavailable": "Mavjud bo'lmaganlarini o'chirish",
+    "removeItem": "O'chirish",
+    "unavailableItemsNotice": "Quyidagi mahsulotlar endi mavjud emas: {items}",
     "validation": {
       "fullNameRequired": "Ismingizni kiritishingiz shart",
       "phoneInvalid": "Telefon raqami noto'g'ri (+998XXXXXXXXX)",
@@ -209,6 +213,7 @@
       "addressRequired": "Yetkazish manzilini kiritish shart",
       "spamDetected": "Soxta so'rov aniqlandi",
       "itemsRequired": "Kamida bitta mahsulot tanlanishi shart",
+      "itemsUnavailable": "Savatchangizdagi ba'zi mahsulotlar endi mavjud emas. Buyurtma berish uchun ularni o'chiring",
       "rateLimitExceeded": "Juda ko'p so'rov yuborildi. Iltimos, 1 daqiqadan so'ng qayta urinib ko'ring",
       "insufficientBranchStock": "Tanlangan filialda ushbu mahsulot zaxirasi yetarli emas",
       "outOfStockDelivery": "Afsuski, yetkazib berish uchun barcha tovarlar mavjud bo'lgan filial topilmadi"
